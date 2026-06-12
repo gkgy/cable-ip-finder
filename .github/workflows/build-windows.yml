@@ -4,11 +4,12 @@ on:
   push:
     tags:
       - "v*"
-  workflow_dispatch:  # 允许手动触发
+  workflow_dispatch:
 
 jobs:
   build-windows:
     runs-on: windows-latest
+    timeout-minutes: 15
 
     steps:
       - name: Checkout code
@@ -19,28 +20,27 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Install Npcap (for scapy)
-        # Npcap is required for scapy on Windows
-        shell: pwsh
-        run: |
-          Invoke-WebRequest -Uri "https://npcap.com/dist/npcap-1.79.exe" -OutFile "npcap.exe"
-          Start-Process -FilePath "npcap.exe" -Args "/S" -Wait
-
       - name: Install dependencies
         shell: pwsh
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
-          pip install pyinstaller
 
       - name: Build EXE with PyInstaller
         shell: pwsh
         run: |
-          pyinstaller --onefile --windowed --name "CableLink IP Finder" --hidden-import tkinter --hidden-import scapy.all --hidden-import psutil --add-data "README.md;." main.py
+          pyinstaller --onefile --windowed --name "CableLink-IP-Finder" `
+            --hidden-import tkinter `
+            --hidden-import scapy.all `
+            --hidden-import scapy.layers.l2 `
+            --hidden-import scapy.layers.inet `
+            --hidden-import psutil `
+            --collect-all scapy `
+            main.py
 
       - name: Upload EXE artifact
         uses: actions/upload-artifact@v4
         with:
           name: CableLink-IP-Finder-Windows
-          path: dist/CableLink IP Finder.exe
+          path: dist/CableLink-IP-Finder.exe
           retention-days: 30
